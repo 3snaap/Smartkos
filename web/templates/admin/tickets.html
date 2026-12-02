@@ -1,0 +1,88 @@
+{{define "title"}}Aduan Kerusakan &amp; Pengumuman · {{.Settings.KosName}}{{end}}
+
+{{define "content"}}
+<div x-data="{ tab: 'tickets' }">
+  <h1 class="text-xl font-bold text-slate-900 mb-3">Aduan Kerusakan &amp; Pengumuman</h1>
+
+  <div class="flex gap-2 mb-4 text-xs font-bold">
+    <button @click="tab='tickets'" :class="tab==='tickets' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'" class="px-4 py-2 rounded-xl">Aduan Kerusakan ({{len .Tickets}})</button>
+    <button @click="tab='announcements'" :class="tab==='announcements' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'" class="px-4 py-2 rounded-xl">Papan Pengumuman ({{len .Announcements}})</button>
+  </div>
+
+  <!-- Tab Aduan -->
+  <div x-show="tab==='tickets'" class="space-y-3">
+    {{range .Tickets}}
+    <div class="bg-white rounded-2xl border border-slate-200 p-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">Kamar {{.RoomNumber}}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{statusBadge .Status}}">{{statusLabel .Status}}</span>
+          </div>
+          <h3 class="font-bold text-slate-900 mt-1">{{.Title}}</h3>
+          <p class="text-xs text-slate-500">Pelapor: {{nullStr .TenantName}} &bull; {{dateTimeID .CreatedAt}}</p>
+        </div>
+      </div>
+      {{if .Description}}<p class="text-sm text-slate-700 mt-2">{{.Description}}</p>{{end}}
+      {{if .PhotoPath}}
+        <img src="{{.PhotoPath}}" alt="Foto Kerusakan" class="mt-2.5 max-h-56 rounded-2xl border border-slate-200">
+      {{end}}
+
+      <form action="/admin/tickets/{{.ID}}" method="POST" enctype="multipart/form-data" class="mt-3 pt-3 border-t border-slate-100 space-y-2 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select name="status" class="rounded-xl border border-slate-300 px-3 py-2">
+            <option value="masuk" {{if eq .Status "masuk"}}selected{{end}}>Status: Masuk</option>
+            <option value="diproses" {{if eq .Status "diproses"}}selected{{end}}>Status: Diproses</option>
+            <option value="selesai" {{if eq .Status "selesai"}}selected{{end}}>Status: Selesai</option>
+          </select>
+          <input type="number" name="repair_cost" placeholder="Biaya Perbaikan (Rp, opsional masuk ke pengeluaran)" class="rounded-xl border border-slate-300 px-3 py-2">
+        </div>
+        <input type="text" name="admin_notes" value="{{.AdminNotes}}" placeholder="Catatan tindakan / teknisi" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <input type="file" name="resolved_photo" accept="image/*" capture="environment" class="text-xs">
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold">Simpan Update Aduan</button>
+        </div>
+      </form>
+    </div>
+    {{else}}
+    <p class="text-sm text-slate-500 bg-white rounded-2xl p-6 text-center">Belum ada aduan kerusakan.</p>
+    {{end}}
+  </div>
+
+  <!-- Tab Pengumuman -->
+  <div x-show="tab==='announcements'" class="space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4">
+      <h2 class="font-bold text-sm text-slate-900 mb-3">Pasang Pengumuman Baru</h2>
+      <form action="/admin/announcements" method="POST" class="space-y-2.5 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input type="text" name="title" required placeholder="Judul (misal: Jadwal Kuras Tandon Besok)" class="rounded-xl border border-slate-300 px-3 py-2">
+          <select name="category" class="rounded-xl border border-slate-300 px-3 py-2">
+            <option value="info">Info Umum</option>
+            <option value="maintenance">Perbaikan / Utilitas</option>
+            <option value="rules">Aturan Kos</option>
+          </select>
+        </div>
+        <textarea name="content" rows="3" required placeholder="Isi pengumuman untuk seluruh penghuni..." class="w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-2 text-slate-700">
+            <input type="checkbox" name="is_pinned" value="1"> Tampilkan juga di Katalog Publik
+          </label>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold">Terbitkan</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="space-y-2.5">
+      {{range .Announcements}}
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-slate-900 text-sm">{{.Title}}</h3>
+          <span class="text-[11px] text-slate-400">{{dateTimeID .PublishedAt}}</span>
+        </div>
+        <p class="text-sm text-slate-600 mt-1 whitespace-pre-line">{{.Content}}</p>
+      </div>
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}

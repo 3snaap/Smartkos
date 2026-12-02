@@ -1,0 +1,13 @@
+# Environment & secrets
+.env
+
+# Build artifacts
+smartkos.exe
+*.exe
+*.test
+
+# Node dependencies
+node_modules/
+
+# Runtime uploads (photos, KTP, payment proofs)
+uploads/

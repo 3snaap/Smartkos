@@ -1,0 +1,184 @@
+{{define "title"}}Tagihan, Pembayaran &amp; Kas · {{.Settings.KosName}}{{end}}
+
+{{define "content"}}
+<div x-data="{ tab: 'invoices' }">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+    <div>
+      <h1 class="text-xl font-bold text-slate-900">Tagihan, Kuitansi &amp; Kas</h1>
+      <p class="text-xs text-slate-500">Pemisahan uang transfer vs tunai penjaga + setoran.</p>
+    </div>
+    <form action="/admin/billing/generate" method="POST">
+      <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm">
+        + Terbitkan Tagihan Bulanan
+      </button>
+    </form>
+  </div>
+
+  <!-- Ringkasan Kas Cepat -->
+  <div class="grid grid-cols-3 gap-2.5 mb-4 text-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 p-3">
+      <p class="text-slate-500">Transfer / Web</p>
+      <p class="font-extrabold text-emerald-700 text-sm mt-0.5">{{rupiah (add .Summary.TransferIncome .Summary.GatewayIncome)}}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-3">
+      <p class="text-slate-500">Cash Bulan Ini</p>
+      <p class="font-extrabold text-slate-900 text-sm mt-0.5">{{rupiah .Summary.CashGuardCollected}}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-3">
+      <p class="text-slate-500">Cash Dipegang Penjaga</p>
+      <p class="font-extrabold text-amber-700 text-sm mt-0.5">{{rupiah .Summary.CashRemainingWithGuard}}</p>
+    </div>
+  </div>
+
+  <!-- Sub-tabs -->
+  <div class="flex gap-1.5 overflow-x-auto pb-2 mb-4 text-xs font-bold">
+    <button @click="tab='invoices'" :class="tab==='invoices' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'" class="px-3.5 py-2 rounded-xl shrink-0">Tagihan ({{len .Invoices}})</button>
+    <button @click="tab='verify'" :class="tab==='verify' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'" class="px-3.5 py-2 rounded-xl shrink-0">Cek Bukti ({{len .PendingPayments}})</button>
+    <button @click="tab='receipts'" :class="tab==='receipts' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'" class="px-3.5 py-2 rounded-xl shrink-0">Kuitansi Terbit</button>
+    <button @click="tab='handover'" :class="tab==='handover' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'" class="px-3.5 py-2 rounded-xl shrink-0">Setoran Cash</button>
+  </div>
+
+  <!-- Tab Tagihan -->
+  <div x-show="tab==='invoices'" class="space-y-3">
+    {{range .Invoices}}
+    <div x-data="{ openPay: false, openExtra: false }" class="bg-white rounded-2xl border border-slate-200 p-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold text-slate-900">Kamar {{.RoomNumber}} · {{.TenantName}}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{statusBadge .Status}}">{{statusLabel .Status}}</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">{{.InvoiceNumber}} &bull; Periode {{dateID .PeriodStart}} - {{dateID .PeriodEnd}}</p>
+          <p class="text-xs text-slate-500">Jatuh Tempo: <strong>{{dateID .DueDate}}</strong> {{if gt .LateFee 0}}&bull; Denda: {{rupiah .LateFee}}{{end}}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-xs text-slate-400">Sisa Tagihan</p>
+          <p class="font-extrabold text-base text-slate-900">{{rupiah .RemainingAmount}}</p>
+          <p class="text-[11px] text-slate-500">Total: {{rupiah .TotalAmount}}</p>
+        </div>
+      </div>
+
+      {{if ne .Status "paid"}}
+      <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs font-bold">
+        <button @click="openPay = !openPay; openExtra = false" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white">Catat Bayar Cash / Transfer</button>
+        <button @click="openExtra = !openExtra; openPay = false" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">+ Biaya Tambahan / Denda</button>
+        <a href="{{waLink .TenantPhone (printf "Halo %s (Kamar %s), tagihan %s sebesar %s jatuh tempo %s." .TenantName .RoomNumber .InvoiceNumber (rupiah .RemainingAmount) (dateID .DueDate))}}" target="_blank"
+           class="px-3 py-1.5 rounded-xl border border-emerald-600 text-emerald-700">Kirim WA</a>
+      </div>
+
+      <form x-show="openPay" x-cloak action="/admin/billing/{{.ID}}/pay" method="POST" class="mt-3 p-3 rounded-2xl bg-emerald-50 space-y-2 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input type="number" name="amount" value="{{.RemainingAmount}}" required class="rounded-xl border border-slate-300 px-3 py-2 bg-white">
+          <select name="channel" class="rounded-xl border border-slate-300 px-3 py-2 bg-white">
+            <option value="cash_guard">Tunai (Dipegang Penjaga)</option>
+            <option value="manual_transfer">Transfer Bank / QRIS</option>
+          </select>
+        </div>
+        <input type="text" name="notes" placeholder="Catatan pembayaran (opsional)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold">Simpan &amp; Terbitkan Kuitansi</button>
+      </form>
+
+      <form x-show="openExtra" x-cloak action="/admin/billing/{{.ID}}/items" method="POST" class="mt-3 p-3 rounded-2xl bg-slate-50 space-y-2 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <select name="item_type" class="rounded-xl border border-slate-300 px-3 py-2 bg-white">
+            <option value="extra_fee">Biaya Tambahan (Listrik/Parkir/dll)</option>
+            <option value="late_fee">Denda Keterlambatan</option>
+          </select>
+          <input type="text" name="description" required placeholder="Keterangan" class="rounded-xl border border-slate-300 px-3 py-2 bg-white">
+          <input type="number" name="amount" required placeholder="Nominal (Rp)" class="rounded-xl border border-slate-300 px-3 py-2 bg-white">
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white font-bold">Tambahkan ke Tagihan</button>
+      </form>
+      {{end}}
+    </div>
+    {{else}}
+    <p class="text-sm text-slate-500 bg-white rounded-2xl p-6 text-center">Belum ada tagihan.</p>
+    {{end}}
+  </div>
+
+  <!-- Tab Cek Bukti Transfer -->
+  <div x-show="tab==='verify'" class="space-y-3">
+    {{range .PendingPayments}}
+    <div class="bg-white rounded-2xl border border-slate-200 p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="font-bold text-slate-900">Kamar {{.RoomNumber}} · {{.TenantName}}</p>
+          <p class="text-xs text-slate-500">{{.InvoiceNumber}} &bull; {{dateTimeID .PaidAt}}</p>
+        </div>
+        <p class="font-extrabold text-emerald-700">{{rupiah .Amount}}</p>
+      </div>
+      {{if .ProofPhotoPath}}
+        <img src="{{.ProofPhotoPath}}" alt="Bukti Transfer" class="mt-3 max-h-64 rounded-2xl border border-slate-200">
+      {{end}}
+      {{if .Notes}}<p class="text-xs text-slate-600 mt-2">Catatan: {{.Notes}}</p>{{end}}
+      <div class="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+        <form action="/admin/payments/{{.ID}}/verify" method="POST">
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white">Sah / Terbitkan Kuitansi</button>
+        </form>
+        <form action="/admin/payments/{{.ID}}/reject" method="POST" class="flex gap-1.5">
+          <input type="text" name="notes" placeholder="Alasan tolak" class="rounded-xl border border-slate-300 px-2.5 py-1.5">
+          <button type="submit" class="px-3 py-2 rounded-xl bg-rose-600 text-white">Tolak</button>
+        </form>
+      </div>
+    </div>
+    {{else}}
+    <p class="text-sm text-slate-500 bg-white rounded-2xl p-6 text-center">Tidak ada bukti transfer menunggu verifikasi.</p>
+    {{end}}
+  </div>
+
+  <!-- Tab Kuitansi -->
+  <div x-show="tab==='receipts'" class="space-y-2.5">
+    {{range .RecentPayments}}
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-2">
+      <div>
+        <p class="font-bold text-sm text-slate-900">Kamar {{.RoomNumber}} · {{.TenantName}}</p>
+        <p class="text-xs text-slate-500">{{channelName .Channel}} &bull; {{dateTimeID .PaidAt}} &bull; Oleh: {{nullStr .ReceivedByName}}</p>
+        {{if .ReceiptNumber.Valid}}<p class="text-[11px] font-mono text-emerald-700">{{.ReceiptNumber.String}}</p>{{end}}
+      </div>
+      <div class="text-right">
+        <p class="font-extrabold text-sm text-slate-900">{{rupiah .Amount}}</p>
+        {{if .ReceiptID.Valid}}
+          <a href="/receipts/{{.ReceiptID.Int64}}" class="inline-block mt-1 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">Lihat Kuitansi</a>
+        {{end}}
+      </div>
+    </div>
+    {{end}}
+  </div>
+
+  <!-- Tab Setoran Cash -->
+  <div x-show="tab==='handover'" class="space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4">
+      <h2 class="font-bold text-sm text-slate-900 mb-2">Catat Setoran Cash Penjaga ke Pemilik</h2>
+      <p class="text-xs text-slate-500 mb-3">Sisa cash tercatat di penjaga saat ini: <strong class="text-amber-700">{{rupiah .Summary.CashRemainingWithGuard}}</strong></p>
+      <form action="/admin/handovers" method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <input type="number" name="amount" required placeholder="Nominal Setoran (Rp)" class="rounded-xl border border-slate-300 px-3 py-2">
+        <input type="date" name="handover_date" value="{{.Today}}" required class="rounded-xl border border-slate-300 px-3 py-2">
+        <input type="text" name="notes" placeholder="Catatan (misal setor tunai ke BCA)" class="rounded-xl border border-slate-300 px-3 py-2">
+        <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl bg-emerald-600 text-white font-bold">Simpan Setoran Cash</button>
+      </form>
+    </div>
+
+    <div class="space-y-2">
+      {{range .Handovers}}
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <p class="font-bold text-sm text-slate-900">{{rupiah .Amount}} <span class="text-xs font-normal text-slate-500">oleh {{.GuardName}}</span></p>
+          <p class="text-xs text-slate-500">{{dateID .HandoverDate}} {{if .Notes}}&bull; {{.Notes}}{{end}}</p>
+        </div>
+        <div>
+          {{if eq .Status "confirmed"}}
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Diterima Pemilik</span>
+          {{else if eq $.User.Role "owner"}}
+            <form action="/admin/handovers/{{.ID}}/confirm" method="POST">
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Konfirmasi Terima</button>
+            </form>
+          {{else}}
+            <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Menunggu Pemilik</span>
+          {{end}}
+        </div>
+      </div>
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}

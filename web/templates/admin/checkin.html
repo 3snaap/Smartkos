@@ -1,0 +1,73 @@
+{{define "title"}}Check-in Penghuni Baru · {{.Settings.KosName}}{{end}}
+
+{{define "content"}}
+<div class="max-w-xl mx-auto">
+  <div class="mb-3">
+    <a href="/admin/rooms" class="text-sm font-semibold text-emerald-700">&larr; Kembali</a>
+  </div>
+  <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+    <h1 class="text-xl font-bold text-slate-900">Check-in Penghuni &amp; Data RT/RW</h1>
+    <p class="text-xs text-slate-500 mt-1 mb-4">Tanggal masuk otomatis menjadi siklus jatuh tempo bulanan penghuni ini.</p>
+
+    <form action="/admin/checkin" method="POST" enctype="multipart/form-data" class="space-y-3.5">
+      <input type="hidden" name="booking_id" value="{{.BookingID}}">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Kamar Tersedia</label>
+        <select name="room_id" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+          <option value="">-- Pilih Kamar --</option>
+          {{range .Rooms}}
+            <option value="{{.ID}}" {{if eq (printf "%d" .ID) $.PrefillRoomID}}selected{{end}}>
+              Kamar {{.RoomNumber}} ({{rupiah .PriceMonthly}}/bln)
+            </option>
+          {{end}}
+        </select>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+          <input type="text" name="full_name" value="{{.PrefillName}}" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor HP / WA (Untuk Login)</label>
+          <input type="tel" name="phone" value="{{.PrefillPhone}}" required placeholder="08xxxxxxxxxx" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Masuk (Mulai Sewa)</label>
+          <input type="date" name="checkin_date" value="{{.Today}}" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">PIN / Sandi Awal Penghuni</label>
+          <input type="text" name="password" value="123456" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100">
+        <p class="text-xs font-bold text-slate-700 uppercase mb-2">Data Keamanan &amp; Lapor RT/RW</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="text" name="ktp_number" placeholder="NIK KTP" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Foto KTP (Kamera HP, Disimpan Privat)</label>
+            <input type="file" name="ktp_photo" accept="image/*" capture="environment" class="text-xs w-full">
+          </div>
+          <input type="text" name="emergency_contact_name" placeholder="Nama Kontak Darurat Keluarga" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+          <input type="text" name="emergency_contact_relation" placeholder="Hubungan (Orang Tua / Saudara)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+          <input type="tel" name="emergency_contact_phone" placeholder="No. HP Darurat Keluarga" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+          <input type="text" name="vehicle_plate" placeholder="Plat Nomor Kendaraan (misal B 1234 XYZ)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <input type="text" name="vehicle_type" placeholder="Jenis Kendaraan (misal Motor Honda Beat)" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+      </div>
+
+      <label class="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl">
+        <input type="checkbox" name="rules_agreed" value="1" checked class="mt-0.5 rounded">
+        <span>Penghuni telah membaca dan menyetujui tata tertib kos.</span>
+      </label>
+
+      <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
+        Simpan Check-in &amp; Buat Tagihan Pertama
+      </button>
+    </form>
+  </div>
+</div>
+{{end}}

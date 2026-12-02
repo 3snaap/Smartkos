@@ -1,0 +1,46 @@
+{{define "title"}}Aduan Kerusakan · {{.Settings.KosName}}{{end}}
+
+{{define "content"}}
+<h1 class="text-xl font-bold text-slate-900 mb-3">Aduan Kerusakan Kamar {{.Tenant.RoomNumber}}</h1>
+
+<div class="bg-white rounded-3xl border border-slate-200 p-4 mb-5 shadow-sm">
+  <h2 class="font-bold text-sm text-slate-900 mb-3">Buat Laporan Kerusakan (Wajib Foto)</h2>
+  <form action="/tenant/tickets" method="POST" enctype="multipart/form-data" class="space-y-3 text-xs">
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Keluhan Singkat</label>
+      <input type="text" name="title" required placeholder="Contoh: AC tidak dingin / Keran kamar mandi bocor" class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+    </div>
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Detail Kerusakan</label>
+      <textarea name="description" rows="2" placeholder="Jelaskan kondisi agar teknisi lebih cepat menangani..." class="w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
+    </div>
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Foto Kerusakan (Wajib, Langsung Kamera HP)</label>
+      <input type="file" name="photo" accept="image/*" capture="environment" required class="w-full text-xs">
+    </div>
+    <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Kirim Laporan Kerusakan</button>
+  </form>
+</div>
+
+<h2 class="font-bold text-slate-900 mb-2">Riwayat &amp; Progres Laporan Kamar</h2>
+<div class="space-y-3">
+  {{range .Tickets}}
+  <div class="bg-white rounded-2xl border border-slate-200 p-4">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-sm text-slate-900">{{.Title}}</h3>
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{statusBadge .Status}}">{{statusLabel .Status}}</span>
+    </div>
+    <p class="text-xs text-slate-500 mt-0.5">{{dateTimeID .CreatedAt}}</p>
+    {{if .Description}}<p class="text-xs text-slate-700 mt-1.5">{{.Description}}</p>{{end}}
+    {{if .PhotoPath}}<img src="{{.PhotoPath}}" alt="Foto Aduan" class="mt-2.5 max-h-48 rounded-xl border border-slate-200">{{end}}
+    {{if .AdminNotes}}
+      <div class="mt-2.5 p-2.5 rounded-xl bg-emerald-50 text-xs text-emerald-900">
+        <strong>Catatan Penjaga/Teknisi:</strong> {{.AdminNotes}}
+      </div>
+    {{end}}
+  </div>
+  {{else}}
+  <p class="text-sm text-slate-500 bg-white rounded-2xl p-6 text-center">Belum ada laporan kerusakan.</p>
+  {{end}}
+</div>
+{{end}}

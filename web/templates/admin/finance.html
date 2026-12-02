@@ -1,0 +1,193 @@
+{{define "title"}}Laporan Laba Bersih &amp; Pengaturan · {{.Settings.KosName}}{{end}}
+
+{{define "content"}}
+<div x-data="{ tab: 'profit' }">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+    <div>
+      <h1 class="text-xl font-bold text-slate-900">Laporan Pemilik &amp; Pengaturan</h1>
+      <p class="text-xs text-slate-500">Laba bersih, transparansi kas, log admin, dan pengaturan kos.</p>
+    </div>
+    <form method="GET" action="/admin/finance" class="flex gap-2">
+      <input type="month" name="month" value="{{.MonthValue}}" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white">
+      <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Tampilkan</button>
+      <a href="/admin/finance/export.csv?month={{.MonthValue}}" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Unduh CSV</a>
+    </form>
+  </div>
+
+  <!-- Sub-tabs -->
+  <div class="flex gap-1.5 overflow-x-auto pb-2 mb-4 text-xs font-bold">
+    <button @click="tab='profit'" :class="tab==='profit' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'" class="px-3.5 py-2 rounded-xl shrink-0">Laba Bersih</button>
+    <button @click="tab='audit'" :class="tab==='audit' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'" class="px-3.5 py-2 rounded-xl shrink-0">Audit Log Admin</button>
+    <button @click="tab='walogs'" :class="tab==='walogs' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'" class="px-3.5 py-2 rounded-xl shrink-0">Log WA Otomatis</button>
+    <button @click="tab='settings'" :class="tab==='settings' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'" class="px-3.5 py-2 rounded-xl shrink-0">Pengaturan &amp; Staf</button>
+  </div>
+
+  <!-- Tab Laba Bersih -->
+  <div x-show="tab==='profit'" class="space-y-4">
+    <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <span class="text-sm font-semibold text-slate-600">Laba Bersih Operasional ({{.MonthValue}})</span>
+        <span class="text-2xl font-extrabold {{if ge .Summary.NetOperatingProfit 0}}text-emerald-700{{else}}text-rose-700{{end}}">{{rupiah .Summary.NetOperatingProfit}}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="p-3 rounded-2xl bg-slate-50 flex justify-between">
+          <span class="text-slate-600">Masuk Transfer / QRIS</span>
+          <strong class="text-slate-900">{{rupiah .Summary.TransferIncome}}</strong>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 flex justify-between">
+          <span class="text-slate-600">Masuk Payment Gateway</span>
+          <strong class="text-slate-900">{{rupiah .Summary.GatewayIncome}}</strong>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 flex justify-between">
+          <span class="text-slate-600">Masuk Cash (Penjaga)</span>
+          <strong class="text-slate-900">{{rupiah .Summary.CashGuardCollected}}</strong>
+        </div>
+        <div class="p-3 rounded-2xl bg-rose-50 flex justify-between">
+          <span class="text-rose-700">Total Pengeluaran</span>
+          <strong class="text-rose-700">-{{rupiah .Summary.TotalExpenses}}</strong>
+        </div>
+        <div class="p-3 rounded-2xl bg-amber-50 flex justify-between">
+          <span class="text-amber-800">Sisa Cash Belum Disetor Penjaga</span>
+          <strong class="text-amber-900">{{rupiah .Summary.CashRemainingWithGuard}}</strong>
+        </div>
+        <div class="p-3 rounded-2xl bg-blue-50 flex justify-between">
+          <span class="text-blue-800">Total Deposit Penghuni Ditahan</span>
+          <strong class="text-blue-900">{{rupiah .Summary.DepositHeldTotal}}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-3xl border border-slate-200 p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-sm text-slate-900">Pengeluaran Periode Ini</h2>
+        <a href="/admin/expenses" class="text-xs font-bold text-emerald-700">+ Catat Pengeluaran</a>
+      </div>
+      {{range .Expenses}}
+      <div class="py-2.5 border-b border-slate-100 last:border-0 flex items-center justify-between text-xs">
+        <div>
+          <p class="font-semibold text-slate-900">{{.Description}}</p>
+          <p class="text-slate-500">{{dateID .ExpenseDate}} &bull; {{statusLabel .Category}} {{if .RoomNumber.Valid}}· Kamar {{.RoomNumber.String}}{{end}}</p>
+        </div>
+        <span class="font-bold text-rose-700">-{{rupiah .Amount}}</span>
+      </div>
+      {{else}}
+      <p class="text-xs text-slate-500 text-center py-3">Belum ada pengeluaran pada bulan ini.</p>
+      {{end}}
+    </div>
+  </div>
+
+  <!-- Tab Audit Log -->
+  <div x-show="tab==='audit'" class="bg-white rounded-3xl border border-slate-200 p-4 space-y-2.5">
+    <h2 class="font-bold text-sm text-slate-900 mb-2">Catatan Aktivitas Admin &amp; Penjaga</h2>
+    {{range .AuditLogs}}
+    <div class="p-3 rounded-2xl bg-slate-50 text-xs flex justify-between gap-2">
+      <div>
+        <p class="font-semibold text-slate-900">{{.Summary}}</p>
+        <p class="text-slate-500">{{nullStr .UserName}} &bull; {{.Action}} &bull; {{dateTimeID .CreatedAt}}</p>
+      </div>
+    </div>
+    {{end}}
+  </div>
+
+  <!-- Tab Log WA -->
+  <div x-show="tab==='walogs'" class="space-y-3">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+      <div class="text-xs">
+        <p class="font-bold text-slate-900">Jalankan Pengecekan Pengingat Jatuh Tempo Sekarang</p>
+        <p class="text-slate-500">Sistem juga otomatis mengecek setiap hari di background.</p>
+      </div>
+      <form action="/admin/wa/run-reminders" method="POST">
+        <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Jalankan Sekarang</button>
+      </form>
+    </div>
+    <div class="bg-white rounded-3xl border border-slate-200 p-4 space-y-2.5">
+      {{range .WALogs}}
+      <div class="p-3 rounded-2xl bg-slate-50 text-xs">
+        <div class="flex justify-between font-bold">
+          <span>{{.Phone}} ({{.MessageType}})</span>
+          <span class="text-emerald-700">{{.Status}}</span>
+        </div>
+        <p class="text-slate-600 mt-1 whitespace-pre-line">{{.Payload}}</p>
+        <p class="text-[11px] text-slate-400 mt-1">{{dateTimeID .SentAt}} · {{.ProviderResponse}}</p>
+      </div>
+      {{else}}
+      <p class="text-xs text-slate-500 text-center py-4">Belum ada riwayat pengiriman WA.</p>
+      {{end}}
+    </div>
+  </div>
+
+  <!-- Tab Pengaturan & Staf -->
+  <div x-show="tab==='settings'" class="space-y-4">
+    <div class="bg-white rounded-3xl border border-slate-200 p-5">
+      <h2 class="font-bold text-base text-slate-900 mb-3">Pengaturan Identitas Kos, Rekening &amp; Denda</h2>
+      <form action="/admin/settings" method="POST" enctype="multipart/form-data" class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Nama Kos</label>
+            <input type="text" name="kos_name" value="{{.Settings.KosName}}" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Nomor WA Admin (628xxx)</label>
+            <input type="text" name="admin_whatsapp" value="{{.Settings.AdminWhatsapp}}" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-semibold text-slate-600 mb-1">Alamat Kos</label>
+            <input type="text" name="address" value="{{.Settings.Address}}" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Nama Bank</label>
+            <input type="text" name="bank_name" value="{{.Settings.BankName}}" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Nomor Rekening</label>
+            <input type="text" name="bank_account_number" value="{{.Settings.BankAccountNumber}}" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Atas Nama Rekening</label>
+            <input type="text" name="bank_account_holder" value="{{.Settings.BankAccountHolder}}" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Gambar QRIS Statis (Opsional)</label>
+            <input type="file" name="qris_image" accept="image/*" class="w-full">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Denda Telat / Hari (Rp)</label>
+            <input type="number" name="late_fee_per_day" value="{{.Settings.LateFeePerDay}}" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Masa Toleransi Telat (Hari)</label>
+            <input type="number" name="late_fee_grace_days" value="{{.Settings.LateFeeGraceDays}}" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Tata Tertib Kos (1 baris per poin)</label>
+          <textarea name="kos_rules" rows="4" class="w-full rounded-xl border border-slate-300 px-3 py-2">{{.Settings.KosRules}}</textarea>
+        </div>
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold">Simpan Pengaturan</button>
+      </form>
+    </div>
+
+    <div class="bg-white rounded-3xl border border-slate-200 p-5">
+      <h2 class="font-bold text-base text-slate-900 mb-3">Akun Penjaga &amp; Pemilik</h2>
+      <div class="space-y-2 mb-4 text-xs">
+        {{range .StaffUsers}}
+        <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between">
+          <span><strong>{{.Name}}</strong> ({{.Phone}})</span>
+          <span class="uppercase font-bold text-emerald-700">{{.Role}}</span>
+        </div>
+        {{end}}
+      </div>
+      <form action="/admin/staff" method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+        <input type="text" name="name" required placeholder="Nama Penjaga" class="rounded-xl border border-slate-300 px-3 py-2">
+        <input type="tel" name="phone" required placeholder="No HP" class="rounded-xl border border-slate-300 px-3 py-2">
+        <input type="text" name="password" required placeholder="Password" class="rounded-xl border border-slate-300 px-3 py-2">
+        <select name="role" class="rounded-xl border border-slate-300 px-3 py-2">
+          <option value="guard">Penjaga Kos</option>
+          <option value="owner">Pemilik</option>
+        </select>
+        <button type="submit" class="sm:col-span-4 py-2.5 rounded-xl bg-slate-900 text-white font-bold">+ Tambah Akun Staf</button>
+      </form>
+    </div>
+  </div>
+</div>
+{{end}}

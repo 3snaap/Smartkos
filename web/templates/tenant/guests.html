@@ -1,0 +1,33 @@
+{{define "title"}}Lapor Tamu Menginap · {{.Settings.KosName}}{{end}}
+
+{{define "content"}}
+<h1 class="text-xl font-bold text-slate-900 mb-3">Laporan Tamu Menginap (RT/RW)</h1>
+
+<div class="bg-white rounded-3xl border border-slate-200 p-4 mb-5 shadow-sm">
+  <h2 class="font-bold text-sm text-slate-900 mb-3">Catat Tamu Menginap Kamar {{.Tenant.RoomNumber}}</h2>
+  <form action="/tenant/guests" method="POST" class="space-y-3 text-xs">
+    <input type="text" name="guest_name" required placeholder="Nama Lengkap Tamu" class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+    <input type="text" name="guest_id_note" placeholder="Hubungan / No. Identitas Tamu (misal: Adik Kandung)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+    <div>
+      <label class="block font-semibold text-slate-600 mb-1">Waktu Datang</label>
+      <input type="datetime-local" name="checkin_at" value="{{.Now}}" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+    </div>
+    <input type="text" name="notes" placeholder="Rencana menginap berapa malam / keperluan" class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+    <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Kirim Laporan Tamu</button>
+  </form>
+</div>
+
+<div class="space-y-2.5">
+  {{range .Guests}}
+  <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+    <div>
+      <p class="font-bold text-sm text-slate-900">{{.GuestName}}</p>
+      <p class="text-xs text-slate-500">Datang: {{dateTimeID .CheckinAt}} {{if .GuestIDNote}}&bull; {{.GuestIDNote}}{{end}}</p>
+    </div>
+    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{statusBadge .Status}}">{{statusLabel .Status}}</span>
+  </div>
+  {{else}}
+  <p class="text-sm text-slate-500 bg-white rounded-2xl p-6 text-center">Belum ada riwayat laporan tamu.</p>
+  {{end}}
+</div>
+{{end}}

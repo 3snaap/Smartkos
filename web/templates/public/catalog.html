@@ -1,0 +1,96 @@
+{{define "title"}}Katalog Kamar · {{.Settings.KosName}}{{end}}
+
+{{define "content"}}
+<section class="bg-gradient-to-br from-emerald-700 to-emerald-900 text-white rounded-3xl p-5 shadow-sm mb-5">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <span class="inline-block text-xs font-semibold bg-white/15 px-2.5 py-1 rounded-full mb-2">
+        {{.AvailableCount}} dari {{.TotalCount}} Kamar Tersedia
+      </span>
+      <h1 class="text-xl sm:text-2xl font-bold">{{.Settings.KosName}}</h1>
+      <p class="text-emerald-100 text-sm mt-1">{{.Settings.Address}}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {{if .Settings.AdminWhatsapp}}
+      <a href="{{waLink .Settings.AdminWhatsapp (printf "Halo admin %s, saya ingin bertanya info kamar kosong." .Settings.KosName)}}" target="_blank"
+         class="px-4 py-2.5 rounded-xl bg-white text-emerald-800 text-sm font-bold shadow-sm hover:bg-emerald-50">
+        Chat WA Admin
+      </a>
+      {{end}}
+      <a href="/?status=available" class="px-4 py-2.5 rounded-xl bg-emerald-600/70 border border-white/25 text-white text-sm font-semibold hover:bg-emerald-600">
+        Hanya Kamar Kosong
+      </a>
+    </div>
+  </div>
+</section>
+
+{{if .Announcements}}
+<section class="mb-5 space-y-2">
+  {{range .Announcements}}
+  <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+    <p class="text-xs font-bold text-amber-800 uppercase tracking-wide">Info Kos: {{.Title}}</p>
+    <p class="text-sm text-amber-950 mt-0.5">{{.Content}}</p>
+  </div>
+  {{end}}
+</section>
+{{end}}
+
+<div class="flex items-center justify-between mb-3">
+  <h2 class="font-bold text-slate-900 text-lg">Daftar Kamar</h2>
+  <div class="flex gap-1.5 text-xs font-semibold">
+    <a href="/" class="px-3 py-1.5 rounded-xl {{if eq .Filter ""}}bg-emerald-600 text-white{{else}}bg-white border border-slate-200 text-slate-600{{end}}">Semua</a>
+    <a href="/?status=available" class="px-3 py-1.5 rounded-xl {{if eq .Filter "available"}}bg-emerald-600 text-white{{else}}bg-white border border-slate-200 text-slate-600{{end}}">Kosong</a>
+  </div>
+</div>
+
+{{if not .Rooms}}
+<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-slate-500">
+  <p class="font-semibold text-slate-700">Belum ada kamar yang ditambahkan.</p>
+  <p class="text-sm mt-1">Pemilik atau penjaga kos dapat menambahkan kamar melalui menu Masuk &rarr; Kamar.</p>
+</div>
+{{else}}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  {{range .Rooms}}
+  <a href="/rooms/{{.ID}}" class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+    <div class="aspect-[16/10] bg-slate-100 relative overflow-hidden">
+      {{if .CoverPhoto}}
+        <img src="{{.CoverPhoto}}" alt="Kamar {{.RoomNumber}}" class="w-full h-full object-cover">
+      {{else}}
+        <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm">Belum ada foto</div>
+      {{end}}
+      <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold {{statusBadge .Status}}">
+        {{statusLabel .Status}}
+      </span>
+    </div>
+    <div class="p-4 flex-1 flex flex-col justify-between">
+      <div>
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="font-bold text-slate-900 text-base">Kamar {{.RoomNumber}}</h3>
+          <span class="text-xs text-slate-500">{{.Floor}}</span>
+        </div>
+        <p class="text-emerald-700 font-extrabold text-lg mt-1">{{rupiah .PriceMonthly}}<span class="text-xs font-normal text-slate-500"> / bulan</span></p>
+        {{if .Facilities}}
+        <div class="flex flex-wrap gap-1.5 mt-2.5">
+          {{range splitComma .Facilities}}
+            <span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">{{.}}</span>
+          {{end}}
+        </div>
+        {{end}}
+      </div>
+      <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+        <span class="text-slate-500">{{if gt .DepositAmount 0}}Deposit: {{rupiah .DepositAmount}}{{else}}Tanpa Deposit{{end}}</span>
+        <span class="text-emerald-700">Lihat &amp; Booking &rarr;</span>
+      </div>
+    </div>
+  </a>
+  {{end}}
+</div>
+{{end}}
+
+{{if .Settings.BankName}}
+<section class="mt-6 bg-white rounded-3xl border border-slate-200 p-4">
+  <h3 class="font-bold text-slate-900 text-sm mb-1">Informasi Rekening Resmi Kos</h3>
+  <p class="text-sm text-slate-600">{{.Settings.BankName}} &bull; <span class="font-mono font-bold text-slate-900">{{.Settings.BankAccountNumber}}</span> a.n {{.Settings.BankAccountHolder}}</p>
+</section>
+{{end}}
+{{end}}

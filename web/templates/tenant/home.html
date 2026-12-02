@@ -1,0 +1,91 @@
+{{define "title"}}Portal Penghuni · {{.Settings.KosName}}{{end}}
+
+{{define "content"}}
+<section class="bg-gradient-to-br from-emerald-700 to-emerald-900 text-white rounded-3xl p-5 mb-4 shadow-sm">
+  <span class="text-xs font-semibold bg-white/15 px-2.5 py-1 rounded-full">Kamar {{.Tenant.RoomNumber}}</span>
+  <h1 class="text-xl font-bold mt-2">Halo, {{.Tenant.FullName}}</h1>
+  <p class="text-xs text-emerald-100 mt-0.5">Jatuh tempo bulanan setiap tanggal {{.Tenant.BillingDay}} &bull; Deposit ditahan: {{rupiah .Tenant.DepositHeld}}</p>
+</section>
+
+{{if not .Tenant.RulesAgreedAt.Valid}}
+<div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-4 flex items-center justify-between gap-3">
+  <div class="text-xs text-amber-900">
+    <p class="font-bold">Persetujuan Tata Tertib Kos</p>
+    <p>Mohon konfirmasi bahwa Anda menyetujui tata tertib {{.Settings.KosName}}.</p>
+  </div>
+  <form action="/tenant/agree-rules" method="POST">
+    <button type="submit" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold shrink-0">Saya Setuju</button>
+  </form>
+</div>
+{{end}}
+
+<!-- Tagihan Aktif -->
+<section class="bg-white rounded-3xl border border-slate-200 p-4 mb-4">
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-bold text-slate-900">Tagihan Aktif</h2>
+    <a href="/tenant/invoices" class="text-xs font-bold text-emerald-700">Semua &amp; Kuitansi &rarr;</a>
+  </div>
+  {{if not .OpenInvoices}}
+    <p class="text-sm text-emerald-700 font-semibold bg-emerald-50 rounded-2xl p-3 text-center">Tidak ada tagihan tertunggak.</p>
+  {{else}}
+    <div class="space-y-2.5">
+      {{range .OpenInvoices}}
+      <div class="p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{statusBadge .Status}}">{{statusLabel .Status}}</span>
+          <p class="font-bold text-sm text-slate-900 mt-1">{{.InvoiceNumber}}</p>
+          <p class="text-xs text-slate-500">Jatuh tempo: {{dateID .DueDate}}</p>
+        </div>
+        <div class="text-right">
+          <p class="font-extrabold text-base text-slate-900">{{rupiah .RemainingAmount}}</p>
+          <a href="/tenant/invoices" class="inline-block mt-1 px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-bold">Bayar</a>
+        </div>
+      </div>
+      {{end}}
+    </div>
+  {{end}}
+</section>
+
+<!-- Pengumuman Kos -->
+<section class="bg-white rounded-3xl border border-slate-200 p-4 mb-4">
+  <h2 class="font-bold text-slate-900 mb-3">Papan Pengumuman Kos</h2>
+  {{if not .Announcements}}
+    <p class="text-xs text-slate-500 text-center py-3">Belum ada pengumuman terbaru.</p>
+  {{else}}
+    <div class="space-y-2.5">
+      {{range .Announcements}}
+      <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+        <div class="flex items-center justify-between">
+          <p class="font-bold text-sm text-slate-900">{{.Title}}</p>
+          <span class="text-[11px] text-slate-400">{{dateID .PublishedAt}}</span>
+        </div>
+        <p class="text-xs text-slate-600 mt-1 whitespace-pre-line">{{.Content}}</p>
+      </div>
+      {{end}}
+    </div>
+  {{end}}
+</section>
+
+<!-- Progres Aduan Kerusakan -->
+<section class="bg-white rounded-3xl border border-slate-200 p-4">
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-bold text-slate-900">Progres Laporan Kerusakan</h2>
+    <a href="/tenant/tickets" class="text-xs font-bold text-emerald-700">+ Lapor Kerusakan</a>
+  </div>
+  {{if not .RecentTickets}}
+    <p class="text-xs text-slate-500 text-center py-2">Belum ada laporan kerusakan.</p>
+  {{else}}
+    <div class="space-y-2">
+      {{range .RecentTickets}}
+      <div class="p-3 rounded-2xl bg-slate-50 flex items-center justify-between">
+        <div>
+          <p class="font-bold text-xs text-slate-900">{{.Title}}</p>
+          <p class="text-[11px] text-slate-500">{{dateTimeID .CreatedAt}}</p>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{statusBadge .Status}}">{{statusLabel .Status}}</span>
+      </div>
+      {{end}}
+    </div>
+  {{end}}
+</section>
+{{end}}

@@ -1,0 +1,53 @@
+{{define "title"}}Catat Pengeluaran · {{.Settings.KosName}}{{end}}
+
+{{define "content"}}
+<div class="max-w-2xl mx-auto space-y-4">
+  <h1 class="text-xl font-bold text-slate-900">Pengeluaran &amp; Perawatan Kos</h1>
+
+  <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm">
+    <h2 class="font-bold text-sm text-slate-900 mb-3">Catat Pengeluaran Baru</h2>
+    <form action="/admin/expenses" method="POST" enctype="multipart/form-data" class="space-y-3 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <select name="category" class="rounded-xl border border-slate-300 px-3 py-2.5">
+          <option value="repair">Perbaikan / Servis AC / Kerusakan</option>
+          <option value="electricity">Token / Tagihan Listrik</option>
+          <option value="water">Air / PDAM</option>
+          <option value="wifi">Internet / Wi-Fi</option>
+          <option value="cleaning">Kebersihan &amp; Sampah</option>
+          <option value="other">Lainnya</option>
+        </select>
+        <select name="room_id" class="rounded-xl border border-slate-300 px-3 py-2.5">
+          <option value="">Pengeluaran Umum Kos</option>
+          {{range .Rooms}}
+            <option value="{{.ID}}">Khusus Kamar {{.RoomNumber}}</option>
+          {{end}}
+        </select>
+        <input type="number" name="amount" required placeholder="Nominal (Rp)" class="rounded-xl border border-slate-300 px-3 py-2.5">
+        <input type="date" name="expense_date" value="{{.Today}}" required class="rounded-xl border border-slate-300 px-3 py-2.5">
+      </div>
+      <input type="text" name="description" required placeholder="Keterangan (misal: Beli lampu LED 12W & servis AC Kamar A2)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Foto Nota (Opsional)</label>
+          <input type="file" name="receipt_photo" accept="image/*" capture="environment" class="text-xs">
+        </div>
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold">Simpan Pengeluaran</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="space-y-2.5">
+    {{range .Expenses}}
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-2">
+      <div>
+        <p class="font-bold text-sm text-slate-900">{{.Description}}</p>
+        <p class="text-xs text-slate-500">{{statusLabel .Category}} {{if .RoomNumber.Valid}}&bull; Kamar {{.RoomNumber.String}}{{end}} &bull; {{dateID .ExpenseDate}} &bull; Oleh: {{.RecordedByName}}</p>
+      </div>
+      <p class="font-extrabold text-sm text-rose-700">-{{rupiah .Amount}}</p>
+    </div>
+    {{else}}
+    <p class="text-sm text-slate-500 bg-white rounded-2xl p-6 text-center">Belum ada data pengeluaran.</p>
+    {{end}}
+  </div>
+</div>
+{{end}}

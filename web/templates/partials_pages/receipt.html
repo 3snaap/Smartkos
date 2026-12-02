@@ -1,0 +1,73 @@
+{{define "title"}}Kuitansi {{.Snapshot.ReceiptNumber}}{{end}}
+
+{{define "content"}}
+<div class="max-w-lg mx-auto">
+  <div class="no-print flex items-center justify-between mb-3">
+    <a href="javascript:history.back()" class="text-sm font-semibold text-slate-600">&larr; Kembali</a>
+    <div class="flex gap-2">
+      <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+        Cetak / Simpan PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+    <div class="flex items-start justify-between border-b border-slate-200 pb-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Kuitansi Pembayaran Resmi</p>
+        <h1 class="text-xl font-extrabold text-slate-900 mt-0.5">{{.Snapshot.KosName}}</h1>
+        <p class="text-xs text-slate-500">{{.Snapshot.KosAddress}}</p>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">LUNAS / SAH</span>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 py-4 text-xs border-b border-slate-200">
+      <div>
+        <p class="text-slate-400">Nomor Kuitansi</p>
+        <p class="font-mono font-bold text-slate-900">{{.Snapshot.ReceiptNumber}}</p>
+      </div>
+      <div>
+        <p class="text-slate-400">Nomor Tagihan</p>
+        <p class="font-mono font-bold text-slate-900">{{.Snapshot.InvoiceNumber}}</p>
+      </div>
+      <div>
+        <p class="text-slate-400">Penghuni</p>
+        <p class="font-bold text-slate-900">{{.Snapshot.TenantName}}</p>
+      </div>
+      <div>
+        <p class="text-slate-400">Nomor Kamar</p>
+        <p class="font-bold text-slate-900">Kamar {{.Snapshot.RoomNumber}}</p>
+      </div>
+      <div>
+        <p class="text-slate-400">Periode Sewa</p>
+        <p class="font-semibold text-slate-800">{{.Snapshot.PeriodText}}</p>
+      </div>
+      <div>
+        <p class="text-slate-400">Tanggal Bayar</p>
+        <p class="font-semibold text-slate-800">{{.Snapshot.PaidAt}}</p>
+      </div>
+      <div>
+        <p class="text-slate-400">Metode Pembayaran</p>
+        <p class="font-semibold text-slate-800">{{channelName .Snapshot.Channel}}</p>
+      </div>
+      <div>
+        <p class="text-slate-400">Diterima / Verifikasi</p>
+        <p class="font-semibold text-slate-800">{{.Snapshot.ReceivedBy}}</p>
+      </div>
+    </div>
+
+    <div class="py-4 flex items-center justify-between">
+      <span class="text-sm font-semibold text-slate-600">Total Dibayarkan</span>
+      <span class="text-2xl font-extrabold text-emerald-700">{{rupiah .Snapshot.Amount}}</span>
+    </div>
+
+    {{if .Snapshot.Notes}}
+    <p class="text-xs text-slate-500 bg-slate-50 rounded-xl p-3">Catatan: {{.Snapshot.Notes}}</p>
+    {{end}}
+
+    <p class="text-[11px] text-slate-400 text-center mt-5 pt-3 border-t border-dashed border-slate-200">
+      Kuitansi digital permanen diterbitkan otomatis oleh sistem {{.Snapshot.KosName}}.
+    </p>
+  </div>
+</div>
+{{end}}

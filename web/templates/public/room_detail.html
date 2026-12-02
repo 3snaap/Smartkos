@@ -1,0 +1,113 @@
+{{define "title"}}Kamar {{.Room.RoomNumber}} · {{.Settings.KosName}}{{end}}
+
+{{define "content"}}
+<div class="mb-3">
+  <a href="/" class="text-sm font-semibold text-emerald-700 hover:underline">&larr; Kembali ke Katalog</a>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+  <div class="lg:col-span-3 space-y-4">
+    <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+      {{if .Photos}}
+      <div class="grid grid-cols-1 gap-2 p-2">
+        {{range $idx, $p := .Photos}}
+          <img src="{{$p.PhotoPath}}" alt="Foto Kamar" class="w-full {{if eq $idx 0}}h-64{{else}}h-44{{end}} object-cover rounded-2xl">
+        {{end}}
+      </div>
+      {{else}}
+      <div class="h-56 bg-slate-100 flex items-center justify-center text-slate-400">Belum ada foto kamar</div>
+      {{end}}
+
+      <div class="p-5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-semibold text-slate-500">{{.Room.Floor}}</span>
+            <h1 class="text-2xl font-bold text-slate-900">Kamar {{.Room.RoomNumber}}</h1>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold {{statusBadge .Room.Status}}">{{statusLabel .Room.Status}}</span>
+        </div>
+
+        <p class="text-2xl font-extrabold text-emerald-700 mt-2">{{rupiah .Room.PriceMonthly}} <span class="text-sm font-normal text-slate-500">/ bulan</span></p>
+        {{if gt .Room.DepositAmount 0}}
+        <p class="text-xs text-slate-500 mt-1">Uang jaminan / deposit awal: <span class="font-semibold text-slate-700">{{rupiah .Room.DepositAmount}}</span></p>
+        {{end}}
+
+        {{if .Room.Facilities}}
+        <div class="mt-4">
+          <h2 class="text-xs font-bold uppercase text-slate-500 mb-2">Fasilitas</h2>
+          <div class="flex flex-wrap gap-2">
+            {{range splitComma .Room.Facilities}}
+              <span class="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold">{{.}}</span>
+            {{end}}
+          </div>
+        </div>
+        {{end}}
+
+        {{if .Room.Description}}
+        <div class="mt-4">
+          <h2 class="text-xs font-bold uppercase text-slate-500 mb-1">Keterangan</h2>
+          <p class="text-sm text-slate-700 whitespace-pre-line">{{.Room.Description}}</p>
+        </div>
+        {{end}}
+      </div>
+    </div>
+
+    {{if .Settings.KosRules}}
+    <div class="bg-white rounded-3xl border border-slate-200 p-5">
+      <h2 class="font-bold text-slate-900 mb-2">Tata Tertib Kos</h2>
+      <ul class="text-sm text-slate-600 space-y-1.5 list-disc pl-5">
+        {{range splitLines .Settings.KosRules}}
+          <li>{{.}}</li>
+        {{end}}
+      </ul>
+    </div>
+    {{end}}
+  </div>
+
+  <div class="lg:col-span-2">
+    <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm sticky top-20">
+      <h2 class="font-bold text-lg text-slate-900">Booking Kamar Ini</h2>
+      {{if eq .Room.Status "available"}}
+      <p class="text-xs text-slate-500 mt-1 mb-4">Isi data di bawah, admin kos akan menghubungi Anda via WhatsApp.</p>
+      <form action="/bookings" method="POST" class="space-y-3">
+        <input type="hidden" name="room_id" value="{{.Room.ID}}">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+          <input type="text" name="applicant_name" required placeholder="Contoh: Budi Santoso"
+                 class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp</label>
+          <input type="tel" name="applicant_phone" required placeholder="0812xxxxxxxx"
+                 class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Rencana Tanggal Masuk</label>
+          <input type="date" name="planned_checkin_date" required
+                 class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan (Opsional)</label>
+          <textarea name="notes" rows="2" placeholder="Misal: bawa motor, rencana survei jam 16.00"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm">
+          Kirim Permintaan Booking
+        </button>
+      </form>
+      {{else}}
+      <div class="mt-3 p-4 rounded-2xl bg-slate-100 text-slate-600 text-sm">
+        Kamar ini sedang <strong>{{statusLabel .Room.Status}}</strong>. Silakan pilih kamar tersedia lainnya di katalog.
+      </div>
+      {{end}}
+
+      {{if .Settings.AdminWhatsapp}}
+      <a href="{{waLink .Settings.AdminWhatsapp (printf "Halo admin %s, saya tertarik dengan Kamar %s." .Settings.KosName .Room.RoomNumber)}}" target="_blank"
+         class="mt-3 block w-full text-center py-2.5 rounded-2xl border border-emerald-600 text-emerald-700 font-bold text-sm hover:bg-emerald-50">
+        Tanya Langsung via WhatsApp
+      </a>
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}
